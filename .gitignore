@@ -1,0 +1,20 @@
+# 敏感配置
+.env
+
+# 用户数据（包含真实歌单、UID、分析结果）
+output/*/
+output/task_*.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.log
+/tmp/
