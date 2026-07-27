@@ -42,7 +42,7 @@ def _check_rate(ip: str, max_req: int = 30, window: int = 60) -> bool:
 async def security_middleware(request: Request, call_next):
     # 简单限流，不做鉴权（部署到服务器后由 nginx/防火墙处理安全）
     path = request.url.path
-    if path in ("/", "/favicon.ico") or path.startswith("/api/result"):
+    if path in ("/", "/favicon.ico") or path.startswith("/api/result") or path.startswith("/api/login") or path == "/api/health":
         return await call_next(request)
     ip = request.client.host if request.client else "unknown"
     if not _check_rate(ip):

@@ -667,6 +667,18 @@ function setProgress(pct, text, detail) {
   progressDetail.textContent = detail || '';
 }
 
+// ── Button mode ──
+var _btnMode = 'search';
+
+function setBtnMode(mode) {
+  _btnMode = mode;
+}
+
+startBtn.addEventListener('click', function() {
+  if (_btnMode === 'analyze') startAnalysis();
+  else handleSearch();
+});
+
 // ── Reset ──
 function resetAll() {
   if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
@@ -676,7 +688,7 @@ function resetAll() {
   showEl(heroArea);
   hideEl(newBtn);
   startBtn.textContent = '查找用户';
-  startBtn.onclick = handleSearch;
+  setBtnMode('search');
   startBtn.disabled = false;
   hideEl(playlistArea);
   resultArea.className = 'result-area';
@@ -750,7 +762,7 @@ function showPlaylists(uid) {
   showEl(footerArea);
 
   startBtn.textContent = '开始分析';
-  startBtn.onclick = startAnalysis;
+  setBtnMode('analyze');
   startBtn.disabled = true;
   showEl(newBtn);
   uidInput.value = uid;
@@ -825,7 +837,7 @@ function go(uid, pid) {
   uidInput.value = uid;
   hideEl(newBtn);
   startBtn.textContent = '查找用户';
-  startBtn.onclick = handleSearch;
+  setBtnMode('search');
   startBtn.disabled = true;
   state.taskId = null;
   state.pollCount = 0;
@@ -1151,7 +1163,7 @@ document.addEventListener('click', function(e) {
 
 // ── Init ──
 document.addEventListener('DOMContentLoaded', function() {
-  startBtn.onclick = handleSearch;
+  setBtnMode('search');
 
   // Check URL params
   var params = new URLSearchParams(window.location.search);
