@@ -1,285 +1,1188 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网易云红心歌单 AI 锐评</title>
-<style>:root{--bg:#181818;--card:#242424;--accent:#e74c3c;--accent2:#8e44ad;--text:#eee;--muted:#999}
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6}
-.hero{text-align:center;padding:50px 20px 30px;background:linear-gradient(160deg,var(--accent),var(--accent2));color:#fff}
-.hero h1{font-size:2em;margin-bottom:6px;letter-spacing:2px}
-.hero p{font-size:.9em;max-width:400px;margin:0 auto}
-.search-wrap{max-width:600px;margin:-20px auto 0;padding:0 20px;position:relative;z-index:2}
-.sbar{display:flex;gap:8px;background:var(--card);border-radius:40px;padding:6px;position:relative;overflow:visible}
-.sbar input{flex:1;padding:12px 16px;border:none;background:transparent;color:var(--text);font-size:15px;outline:none}
-.sbar input::placeholder{color:var(--muted)}
-.sbar button{padding:12px 18px;border-radius:30px;border:none;font-size:14px;cursor:pointer;font-weight:600}
-.btn-go{background:var(--accent);color:#fff}.btn-go:hover{background:#c0392b}
-.btn-new{background:transparent;color:var(--muted);border:1px solid #444!important}.btn-new:hover{color:#fff;border-color:var(--muted)!important}
-.progress-wrap{max-width:600px;margin:25px auto 0;padding:0 20px;display:none}
-.progress-wrap.show{display:block}
-.progress-label{font-size:.8em;color:var(--muted);margin-bottom:6px}
-.progress-bar{height:4px;background:var(--card);border-radius:2px;overflow:hidden}
-.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;width:0%;transition:width .4s ease}
-.progress-detail{font-size:.75em;color:var(--muted);margin-top:4px}
-.container{max-width:860px;margin:0 auto;padding:0 20px 60px}
-.result{display:none}.result.show{display:block;animation:fadeIn .4s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.user-card{display:flex;align-items:center;gap:12px;padding:16px 20px;background:var(--card);border-radius:14px;margin:25px 0 15px}
-.user-card img{width:42px;height:42px;border-radius:50%;border:2px solid var(--accent)}
-.user-card span{font-weight:600;font-size:1.05em}
-.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}
-@media(max-width:520px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
-.stat{background:var(--card);border-radius:12px;padding:16px 12px;text-align:center}
-.stat .v{font-size:1.6em;font-weight:700;color:var(--accent)}
-.stat .l{font-size:.7em;color:var(--muted);margin-top:3px;letter-spacing:.5px}
-.sect{background:var(--card);border-radius:14px;padding:20px 22px;margin-bottom:10px}
-.sect h3{font-size:.9em;color:var(--muted);margin-bottom:10px;font-weight:400;letter-spacing:1px}
-.bar{display:flex;align-items:center;gap:10px;margin:4px 0;height:22px}
-.bar .bl{width:110px;text-align:right;font-size:.76em;color:var(--muted);flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar .bt{flex:1;height:14px;background:#333;border-radius:7px;overflow:hidden}
-.bar .bf{height:100%;border-radius:7px;transition:width .5s ease}
-.bar .bn{font-size:.73em;color:var(--muted);width:40px;flex-shrink:0}
-.bf-l{background:linear-gradient(90deg,var(--accent),var(--accent2))}
-.bf-g{background:linear-gradient(90deg,#e74c3c,#f39c12)}
-.bf-t{background:linear-gradient(90deg,var(--accent),#e74c3c)}
-.review-box{background:var(--card);border-radius:14px;padding:28px 26px;margin:10px 0;line-height:1.9;font-size:.9em}
-.review-box h2{font-size:1.15em;color:var(--accent);margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid #333}
-.review-box h3{font-size:1.05em;color:#e88;margin:18px 0 8px}
-.review-box strong{color:#fff}.review-box em{color:#aaa}
-.review-box ul,ol{padding-left:18px;margin:6px 0}.review-box li{margin:3px 0}
-.review-box hr{border:none;border-top:1px solid #333;margin:20px 0}
-.review-box blockquote{border-left:3px solid var(--accent);padding:6px 14px;margin:10px 0;background:rgba(231,76,60,.06);border-radius:0 8px 8px 0}
-.review-box p{margin:4px 0}
-.err{color:var(--accent);text-align:center;padding:30px;display:none;font-size:.9em}.err.show{display:block}
-.export-bar{text-align:center;margin:10px 0 20px;display:none}
-.export-bar button{padding:8px 22px;border-radius:20px;border:1px solid #444;background:var(--card);color:var(--muted);font-size:.78em;cursor:pointer}
-.export-bar button:hover{border-color:var(--accent);color:var(--accent)}
-.foot{text-align:center;padding:20px;color:var(--muted);font-size:.7em}
-.dropdown{display:none;position:absolute;top:100%;left:0;right:0;background:var(--card);border-radius:12px;margin-top:8px;max-height:320px;overflow-y:auto;z-index:10;border:1px solid #444}
-.dropdown.show{display:block}
-.dd-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;border-bottom:1px solid #333}
-.dd-item:hover{background:var(--bg)}
-.dd-item img{width:32px;height:32px;border-radius:50%}
-</style></head><body>
-<div class="hero" id="heroArea"><h1>网易云红心歌单 AI 锐评</h1><p>输入 UID 或昵称，看看 AI 怎么评价你的听歌品味</p></div>
-<div class="search-wrap" id="searchArea"><div class="sbar"><input id="uidInput" placeholder="输入网易云 UID 或昵称" autofocus><button class="btn-go" id="startBtn">开始分析</button><button class="btn-new" onclick="newAnalysis()">新分析</button><div class="dropdown" id="searchDropdown"></div></div></div>
-<div class="progress-wrap" id="pw"><div class="progress-label"><span id="pt"></span><span id="ppct"></span></div><div class="progress-bar"><div class="progress-fill" id="pf"></div></div><div class="progress-detail" id="pd"></div></div>
-<div class="container"><div class="result" id="result">
-  <div style="padding:10px 0"><a href="javascript:reset()" style="color:var(--muted);font-size:.8em;text-decoration:none">← 返回</a></div>
-  <div id="userInfo"></div><div class="stats-grid" id="stats"></div>
-  <div class="sect" id="langBox"></div><div class="sect" id="genreBox"></div><div class="sect" id="timeBox"></div>
-  <div class="export-bar" id="exportBtn"><button>导出图片</button></div>
-  <div class="review-box" id="review"></div>
-</div></div>
-<div class="err" id="err"></div>
-<div class="foot">分析结果自动保存 · 下次秒出</div>
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网易云红心歌单 AI 锐评</title>
+<style>
+:root {
+  --bg: #0b0b0b;
+  --surface: #151515;
+  --surface2: #1c1c1c;
+  --border: #282828;
+  --text: #e8e8e8;
+  --text2: #a0a0a0;
+  --text3: #666;
+  --red: #ec4141;
+  --red2: #ff5c5c;
+  --purple: #8b5cf6;
+  --gold: #d4a574;
+  --amber: #f59e0b;
+  --radius: 14px;
+  --radius-sm: 10px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html {
+  scroll-padding-top: 80px;
+}
+
+body {
+  font-family: -apple-system, "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  padding-top: env(safe-area-inset-top);
+}
+
+/* ─── Hero ─── */
+.hero {
+  text-align: center;
+  padding: 80px 20px 70px;
+  background: linear-gradient(150deg, #1a0a0a 0%, #1a0a1a 50%, #0a0a1a 100%);
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -120px; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(236,65,65,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; left: 30%;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: 2.2em;
+  font-weight: 700;
+  background: linear-gradient(135deg, #ff6b6b, #ec4141, #c084fc);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 10px;
+  letter-spacing: 3px;
+  position: relative;
+  z-index: 1;
+}
+.hero p {
+  font-size: .92em;
+  color: var(--text2);
+  max-width: 420px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── Header Bar ─── */
+.header-bar {
+  max-width: 640px;
+  margin: 10px auto 0;
+  padding: 0 20px;
+  position: relative;
+  z-index: 10;
+}
+.search-box {
+  display: flex;
+  gap: 0;
+  background: var(--surface);
+  border-radius: 50px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  position: relative;
+}
+.search-box input {
+  flex: 1;
+  padding: 13px 8px 13px 22px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+  min-width: 0;
+}
+.search-box input::placeholder { color: var(--text3); }
+.btn {
+  padding: 12px 22px;
+  border-radius: 50px;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all .2s;
+  font-family: inherit;
+}
+.btn:active { transform: scale(.96); }
+.btn-go {
+  background: linear-gradient(135deg, #ec4141, #d63636);
+  color: #fff;
+}
+.btn-go:hover { background: linear-gradient(135deg, #ff5252, #ec4141); box-shadow: 0 4px 16px rgba(236,65,65,.3); }
+.btn-go:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.btn-go:disabled:hover { background: linear-gradient(135deg, #ec4141, #d63636); }
+.btn-new {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+.btn-new:hover { color: #fff; border-color: #555; }
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: .82em;
+  cursor: pointer;
+  padding: 6px 0;
+  font-family: inherit;
+  transition: color .2s;
+}
+.btn-back:hover { color: var(--text); }
+
+/* ─── Dropdown ─── */
+.dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 8px; right: 8px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  max-height: 340px;
+  overflow-y: auto;
+  z-index: 20;
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+}
+.dropdown.show { display: block; }
+.dd-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.dd-item:last-child { border-bottom: none; }
+.dd-item:hover { background: var(--surface2); }
+.dd-item img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.dd-item .dd-name { font-weight: 600; font-size: .95em; }
+.dd-item .dd-uid { font-size: .78em; color: var(--text3); margin-top: 1px; }
+
+/* ─── Progress ─── */
+.progress-wrap {
+  max-width: 600px;
+  margin: 30px auto 0;
+  padding: 0 20px;
+  display: none;
+}
+.progress-wrap.show { display: block; }
+.progress-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.progress-spinner {
+  display: inline-block;
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  margin-bottom: 14px;
+}
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.progress-text { font-size: .92em; color: var(--text); font-weight: 500; }
+.progress-pct { font-size: 1.1em; color: var(--red2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.progress-track { height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--purple), var(--red));
+  background-size: 200% 100%;
+  border-radius: 4px;
+  width: 0%;
+  transition: width .35s ease;
+  animation: shimmer 2s linear infinite;
+}
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: 0 0; } }
+.progress-detail { font-size: .78em; color: var(--text3); margin-top: 8px; min-height: 1.2em; }
+
+/* ─── Main Content ─── */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 12px 20px 60px;
+}
+
+/* ─── Playlist Cards ─── */
+.playlist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+@media (max-width: 520px) { .playlist-grid { grid-template-columns: 1fr; } }
+.pl-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.pl-card:hover { border-color: #444; background: var(--surface2); }
+.pl-card.sel { border-color: var(--red); box-shadow: 0 0 0 1px rgba(236,65,65,.15); }
+.pl-card.liked {
+  background: linear-gradient(135deg, rgba(236,65,65,.08), rgba(139,92,246,.06));
+}
+.pl-card .pl-name { font-weight: 600; font-size: .95em; }
+.pl-card .pl-count { font-size: .8em; color: var(--text2); margin-top: 4px; }
+.pl-card .pl-badge {
+  display: inline-block;
+  font-size: .7em;
+  color: var(--red);
+  background: rgba(236,65,65,.12);
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+/* ─── Result Area ─── */
+.result-area { display: none; }
+.result-area.show { display: block; animation: fadeUp .4s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+/* User card */
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  margin: 16px 0;
+  border: 1px solid var(--border);
+}
+.user-card img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--red); }
+.user-card .uc-name { font-weight: 600; font-size: 1.05em; }
+.user-card .uc-pl { font-size: .82em; color: var(--red); margin-top: 2px; }
+
+/* Stat grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+@media (max-width: 520px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 18px 12px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.stat-card .sv { font-size: 1.7em; font-weight: 700; color: var(--red2); line-height: 1.2; }
+.stat-card .sl { font-size: .72em; color: var(--text2); margin-top: 5px; letter-spacing: .5px; }
+
+/* Section */
+.section {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+}
+.section h3 {
+  font-size: .85em;
+  color: var(--text2);
+  margin-bottom: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Bar chart */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+  height: 24px;
+}
+.bar-label {
+  width: 100px;
+  text-align: right;
+  font-size: .78em;
+  color: var(--text2);
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-track { flex: 1; height: 13px; background: #222; border-radius: 7px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 7px; transition: width .6s ease; }
+.bar-val { font-size: .74em; color: var(--text2); width: 38px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.bar-fill.lang { background: linear-gradient(90deg, #ec4141, #ff6b6b); }
+.bar-fill.domain { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.bar-fill.style { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.bar-fill.time { background: linear-gradient(90deg, #ec4141, #c0392b); }
+.bar-fill.time.peak { background: linear-gradient(90deg, #ff4444, #ff6b6b); }
+
+/* Top songs list */
+.top-song {
+  display: flex;
+  gap: 10px;
+  font-size: .84em;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,.03);
+}
+.top-song:last-child { border-bottom: none; }
+.top-song .ts-num { color: var(--text3); width: 22px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.top-song .ts-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-song .ts-artist { color: var(--text3); flex-shrink: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Timeline bars (vertical bar chart style) */
+/* Review content */
+.review-box {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  margin: 10px 0;
+  line-height: 2;
+  font-size: .92em;
+  border: 1px solid var(--border);
+}
+.review-box h2 { font-size: 1.12em; color: var(--red2); margin: 28px 0 12px; font-weight: 600; }
+.review-box h3 { font-size: 1em; color: var(--gold); margin: 20px 0 8px; font-weight: 500; }
+.review-box strong { color: #fff; font-weight: 600; }
+.review-box em { color: #b0b0b0; }
+.review-box ul, .review-box ol { padding-left: 18px; margin: 8px 0; }
+.review-box li { margin: 4px 0; }
+.review-box hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+.review-box blockquote {
+  border-left: 3px solid var(--red);
+  padding: 8px 14px;
+  margin: 10px 0;
+  background: rgba(236,65,65,.04);
+  border-radius: 0 8px 8px 0;
+}
+.review-box p { margin: 8px 0; }
+.review-box .song-ref {
+  color: #ffb347;
+  font-weight: 600;
+  background: rgba(255,179,71,.08);
+  border-radius: 3px;
+  padding: 1px 3px;
+  transition: color .2s;
+}
+
+/* Row layout for domains + styles */
+.row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 600px) { .row-2col { grid-template-columns: 1fr; } }
+
+/* Feedback */
+.feedback-box {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  margin: 12px 0;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.feedback-box h3 { font-size: .88em; color: var(--text2); font-weight: 400; margin-bottom: 10px; }
+.stars {
+  font-size: 2em;
+  cursor: pointer;
+  user-select: none;
+  margin: 6px 0;
+  display: inline-flex;
+  gap: 4px;
+}
+.stars .st { color: #333; transition: all .15s; }
+.stars .st.on { color: var(--amber); transform: scale(1.08); }
+.feedback-box textarea {
+  width: 100%;
+  max-width: 480px;
+  margin: 10px auto;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #0f0f0f;
+  color: var(--text);
+  font-size: .84em;
+  resize: vertical;
+  font-family: inherit;
+  display: block;
+}
+.feedback-box textarea:focus { outline: none; border-color: #444; }
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.toolbar .tb-left { display: flex; align-items: center; gap: 8px; }
+.btn-sm {
+  padding: 7px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text2);
+  font-size: .78em;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .2s;
+}
+.btn-sm:hover { border-color: #555; color: #fff; }
+.btn-sm.export:hover { border-color: var(--red); color: var(--red); }
+.btn-sm.danger:hover { border-color: var(--red); color: var(--red); }
+
+/* Error */
+.error-msg {
+  color: var(--red);
+  text-align: center;
+  padding: 30px;
+  display: none;
+  font-size: .88em;
+}
+.error-msg.show { display: block; }
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text2);
+  font-size: .9em;
+}
+.loading-spinner {
+  display: inline-block;
+  width: 32px; height: 32px;
+  border: 3px solid var(--border);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin-bottom: 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--text3);
+  font-size: .72em;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #444; }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero" id="heroArea">
+  <h1>网易云红心歌单 AI 锐评</h1>
+  <p>输入 UID 或昵称，看看 AI 怎么评价你的听歌品味</p>
+</div>
+
+<!-- Header search bar -->
+<div class="header-bar" id="headerBar">
+  <div class="search-box" id="searchWrap">
+    <input id="uidInput" placeholder="输入网易云 UID 或昵称" autocomplete="off">
+    <button class="btn btn-go" id="startBtn">查找用户</button>
+    <button class="btn btn-new" id="newBtn" style="display:none">新分析</button>
+  </div>
+  <div class="dropdown" id="searchDropdown"></div>
+</div>
+
+<!-- Progress -->
+<div class="progress-wrap" id="progressWrap">
+  <div class="progress-card">
+    <div class="progress-spinner"></div>
+    <div class="progress-header">
+      <span class="progress-text" id="progressText">准备中...</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-detail" id="progressDetail"></div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="container" id="mainContent">
+  <!-- Playlist area -->
+  <div id="playlistArea" style="display:none">
+    <div class="toolbar" style="padding-bottom:0">
+      <button class="btn-back" id="playlistBackBtn">&larr; 返回首页</button>
+    </div>
+    <div id="playlistContent"></div>
+  </div>
+
+  <!-- Result area -->
+  <div class="result-area" id="resultArea">
+    <div class="toolbar">
+      <div class="tb-left">
+        <button class="btn-back" id="resultBackBtn">&larr; 返回歌单选择</button>
+      </div>
+      <div>
+        <button class="btn-sm export" id="exportBtn" style="display:none">导出图片</button>
+        <button class="btn-sm danger" id="newAnalysisBtn" style="display:none">新分析</button>
+      </div>
+    </div>
+    <div id="userInfo"></div>
+    <div class="stats-grid" id="statsGrid"></div>
+    <div id="topSongsBox"></div>
+    <div id="langBox"></div>
+    <div class="row-2col" id="genreRow"></div>
+    <div id="timelineBox"></div>
+    <div class="review-box" id="reviewBox"></div>
+    <div class="feedback-box" id="feedbackBox" style="display:none">
+      <h3>这个分析怎么样？</h3>
+      <div class="stars" id="starRow">
+        <span class="st" data-v="1">&#9733;</span>
+        <span class="st" data-v="2">&#9733;</span>
+        <span class="st" data-v="3">&#9733;</span>
+        <span class="st" data-v="4">&#9733;</span>
+        <span class="st" data-v="5">&#9733;</span>
+      </div>
+      <textarea id="fbComment" placeholder="有什么建议或想法？（选填）" rows="2"></textarea>
+      <div>
+        <button class="btn btn-go" id="fbSubmit">提交反馈</button>
+        <span id="fbMsg" style="font-size:.8em;color:var(--text2);margin-left:10px"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- Footer -->
+  <div class="footer" id="footerArea">
+    分析结果自动保存 &middot; 下次秒出
+    <span style="margin-left:12px;font-size:1em" id="healthDot" title="检测中...">&#9679;</span>
+    <span style="font-size:.75em" id="healthText"></span>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dom-to-image@2.6.0/dist/dom-to-image.min.js"></script>
 <script>
-var taskId=null,lastR=null,searchTimer=null;
-var accessKey=new URLSearchParams(window.location.search).get('key')||'';
+'use strict';
 
-function api(path){return path+(path.indexOf('?')>=0?'&':'?')+'key='+accessKey;}
+// ── State ──
+var state = {
+  uid: null,       // current user UID
+  pid: null,       // selected playlist ID (0 = liked songs)
+  taskId: null,
+  lastResult: null,
+  feedbackRating: 0,
+  pollTimer: null,
+  pollCount: 0
+};
 
-function showProg(s){document.getElementById('pw').className='progress-wrap'+(s?' show':'');}
-function setProg(pct,text,detail){
-  document.getElementById('pf').style.width=pct+'%';
-  document.getElementById('pt').textContent=text||'';
-  document.getElementById('ppct').textContent=pct+'%';
-  document.getElementById('pd').textContent=detail||'';
+// ── DOM refs ──
+var $ = function(id) { return document.getElementById(id); };
+var heroArea = $('heroArea');
+var headerBar = $('headerBar');
+var uidInput = $('uidInput');
+var startBtn = $('startBtn');
+var newBtn = $('newBtn');
+var searchDropdown = $('searchDropdown');
+var progressWrap = $('progressWrap');
+var progressText = $('progressText');
+var progressPct = $('progressPct');
+var progressFill = $('progressFill');
+var progressDetail = $('progressDetail');
+var mainContent = $('mainContent');
+var playlistArea = $('playlistArea');
+var playlistContent = $('playlistContent');
+var resultArea = $('resultArea');
+var resultBackBtn = $('resultBackBtn');
+var playlistBackBtn = $('playlistBackBtn');
+var exportBtn = $('exportBtn');
+var newAnalysisBtn = $('newAnalysisBtn');
+var userInfo = $('userInfo');
+var statsGrid = $('statsGrid');
+var topSongsBox = $('topSongsBox');
+var langBox = $('langBox');
+var genreRow = $('genreRow');
+var timelineBox = $('timelineBox');
+var reviewBox = $('reviewBox');
+var feedbackBox = $('feedbackBox');
+var starRow = $('starRow');
+var fbComment = $('fbComment');
+var fbSubmit = $('fbSubmit');
+var fbMsg = $('fbMsg');
+var errorMsg = $('errorMsg');
+var footerArea = $('footerArea');
+
+// ── Helpers ──
+function showEl(el) { el.style.display = ''; }
+function hideEl(el) { el.style.display = 'none'; }
+function showErr(msg) { errorMsg.textContent = msg; errorMsg.className = 'error-msg show'; }
+function clearErr() { errorMsg.className = 'error-msg'; }
+
+function setProgress(pct, text, detail) {
+  progressFill.style.width = pct + '%';
+  progressText.textContent = text || '';
+  progressPct.textContent = pct + '%';
+  progressDetail.textContent = detail || '';
 }
-function showErr(msg){document.getElementById('err').textContent=msg;document.getElementById('err').className='err show';}
-function newAnalysis(){
-  // 如果当前有选中用户+歌单，清除缓存重新分析
-  if(selectedUid!==null&&selectedPid!==null){
-    var suffix=selectedPid?'_'+selectedPid:'';
-    fetch(api('/api/clear-cache?uid='+selectedUid+'&suffix='+suffix)).catch(function(){});
-    go(selectedUid,selectedPid);
-  }else{reset();}
+
+// ── Reset ──
+function resetAll() {
+  if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
+  state.uid = null; state.pid = null; state.taskId = null; state.lastResult = null;
+  state.feedbackRating = 0; state.pollCount = 0;
+  uidInput.value = '';
+  showEl(heroArea);
+  hideEl(newBtn);
+  startBtn.textContent = '查找用户';
+  startBtn.onclick = handleSearch;
+  startBtn.disabled = false;
+  hideEl(playlistArea);
+  resultArea.className = 'result-area';
+  hideEl(feedbackBox);
+  showEl(footerArea);
+  progressWrap.className = 'progress-wrap';
+  searchDropdown.className = 'dropdown';
+  clearErr();
+  window.history.replaceState({}, '', window.location.pathname);
 }
 
-function reset(){
-  taskId=null;lastR=null;selectedUid=null;selectedPid=null;document.getElementById('uidInput').value='';
-  document.getElementById('result').className='result';document.getElementById('err').className='err';
-  document.getElementById('exportBtn').style.display='none';showProg(false);
-  document.getElementById('searchDropdown').className='dropdown';
-  document.getElementById('heroArea').style.display='';
-  document.getElementById('searchArea').style.display='';
-  window.history.replaceState({},'',window.location.pathname+(accessKey?'?key='+accessKey:''));
+// ── Search ──
+function handleSearch() {
+  var q = uidInput.value.trim();
+  if (!q) return;
+  clearErr();
+
+  if (/^\d+$/.test(q)) {
+    showPlaylists(q);
+    return;
+  }
+
+  startBtn.disabled = true;
+  startBtn.textContent = '搜索中...';
+  fetch('/api/search?q=' + encodeURIComponent(q))
+    .then(function(r) { return r.json(); })
+    .then(function(users) {
+      startBtn.disabled = false;
+      startBtn.textContent = '查找用户';
+      if (!users || !users.length) {
+        showErr('未找到用户: ' + q);
+        return;
+      }
+      if (users.length === 1) {
+        showPlaylists(users[0].uid);
+        return;
+      }
+      renderDropdown(users);
+    })
+    .catch(function(e) {
+      startBtn.disabled = false;
+      startBtn.textContent = '查找用户';
+      showErr('搜索失败，请重试');
+    });
 }
 
-function showDropdown(choices){
-  var dd=document.getElementById('searchDropdown');
-  var h='';
-  choices.forEach(function(c){
-    h+='<div class="dd-item" data-uid="'+c.uid+'">';
-    if(c.avatar)h+='<img src="'+c.avatar+'" onerror="this.style.display=\'none\'">';
-    h+='<div><div style="font-weight:600">'+c.nickname+'</div><div style="font-size:.75em;color:var(--muted)">UID: '+c.uid+'</div></div></div>';
+function renderDropdown(users) {
+  var h = '';
+  users.forEach(function(u) {
+    h += '<div class="dd-item" data-uid="' + u.uid + '">';
+    if (u.avatar) h += '<img src="' + u.avatar + '" onerror="this.style.display=\'none\'">';
+    h += '<div><div class="dd-name">' + u.nickname + '</div><div class="dd-uid">UID: ' + u.uid + '</div></div>';
+    h += '</div>';
   });
-  dd.innerHTML=h;dd.className='dropdown show';
+  searchDropdown.innerHTML = h;
+  searchDropdown.className = 'dropdown show';
 }
 
-function searchUser(){
-  var q=document.getElementById('uidInput').value.trim();
-  var dd=document.getElementById('searchDropdown');
-  if(!q||/^\d+$/.test(q)){dd.className='dropdown';return;}
-  clearTimeout(searchTimer);
-  searchTimer=setTimeout(async function(){
-    try{
-      var r=await fetch(api('/api/search?q='+encodeURIComponent(q)));;
-      var users=await r.json();
-      if(!users||!users.length){dd.className='dropdown';return;}
-      var h='';
-      users.forEach(function(u){
-        h+='<div class="dd-item" data-uid="'+u.uid+'">';
-        if(u.avatar)h+='<img src="'+u.avatar+'" onerror="this.style.display=\'none\'">';
-        h+='<div><div style="font-weight:600">'+u.nickname+'</div><div style="font-size:.75em;color:var(--muted)">UID: '+u.uid+'</div></div></div>';
+// ── Playlists ──
+function showPlaylists(uid) {
+  if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = null; }
+  state.uid = uid;
+  hideEl(heroArea);
+  hideEl(progressWrap);
+  resultArea.className = 'result-area';
+  hideEl(feedbackBox);
+  clearErr();
+
+  playlistContent.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div>正在加载歌单列表...</div></div>';
+  showEl(playlistArea);
+  showEl(footerArea);
+
+  startBtn.textContent = '开始分析';
+  startBtn.onclick = startAnalysis;
+  startBtn.disabled = true;
+  showEl(newBtn);
+  uidInput.value = uid;
+
+  fetch('/api/playlists?uid=' + uid)
+    .then(function(r) { return r.json(); })
+    .then(function(pls) {
+      if (!pls || !pls.length) {
+        // No playlists found, try to analyze liked songs directly
+        state.pid = 0;
+        startBtn.disabled = false;
+        playlistContent.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text2)">未找到公开歌单，将直接分析红心歌单</div>';
+        return;
+      }
+      var liked = null, others = [];
+      pls.forEach(function(p) {
+        if (p.specialType === 5) liked = p;
+        else others.push(p);
       });
-      dd.innerHTML=h;dd.className='dropdown show';
-    }catch(e){dd.className='dropdown';}
-  },300);
+      state.pid = 0; // default: liked songs
+      startBtn.disabled = false;
+
+      var h = '<div class="playlist-grid">';
+      if (liked) {
+        h += '<div class="pl-card liked sel" data-pid="0">';
+        h += '<div class="pl-name">' + liked.name + '</div>';
+        h += '<div class="pl-count">' + liked.trackCount + ' 首</div>';
+        h += '<div class="pl-badge">红心收藏</div>';
+        h += '</div>';
+      }
+      others.forEach(function(p) {
+        h += '<div class="pl-card" data-pid="' + p.id + '">';
+        h += '<div class="pl-name">' + p.name + '</div>';
+        h += '<div class="pl-count">' + p.trackCount + ' 首</div>';
+        h += '</div>';
+      });
+      h += '</div>';
+      playlistContent.innerHTML = h;
+
+      // Bind click events
+      var cards = playlistContent.querySelectorAll('.pl-card');
+      cards.forEach(function(card) {
+        card.addEventListener('click', function() {
+          cards.forEach(function(c) { c.classList.remove('sel'); });
+          card.classList.add('sel');
+          state.pid = parseInt(card.dataset.pid);
+        });
+      });
+    })
+    .catch(function(e) {
+      playlistContent.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text2)">加载失败，请重试</div>';
+    });
 }
 
-document.addEventListener('DOMContentLoaded',function(){
-  var inp=document.getElementById('uidInput');
-  inp.addEventListener('input',searchUser);
-  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){if(selectedUid)go(selectedUid,selectedPid);else go();}});
-  document.getElementById('startBtn').addEventListener('click',function(){if(selectedUid)go(selectedUid,selectedPid);else go();});
-  document.getElementById('exportBtn').querySelector('button').addEventListener('click',exportImg);
-  document.getElementById('searchDropdown').addEventListener('click',function(e){
-    var el=e.target.closest('.dd-item');
-    if(el&&el.dataset.uid&&!el.hasAttribute('onclick')){inp.value=el.dataset.uid;document.getElementById('searchDropdown').className='dropdown';showPlaylists(el.dataset.uid);}
+// ── Start Analysis ──
+function startAnalysis() {
+  if (!state.uid) return;
+  go(state.uid, state.pid);
+}
+
+function go(uid, pid) {
+  if (pid === undefined) {
+    showPlaylists(uid);
+    return;
+  }
+  clearErr();
+  hideEl(heroArea);
+  hideEl(playlistArea);
+  resultArea.className = 'result-area';
+  hideEl(feedbackBox);
+  showEl(footerArea);
+  uidInput.value = uid;
+  hideEl(newBtn);
+  startBtn.textContent = '查找用户';
+  startBtn.onclick = handleSearch;
+  startBtn.disabled = true;
+  state.taskId = null;
+  state.pollCount = 0;
+
+  progressWrap.className = 'progress-wrap show';
+  setProgress(0, '正在提交...', '');
+  progressWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  var url = '/api/analyze?uid=' + encodeURIComponent(uid);
+  if (pid) url += '&pid=' + pid;
+
+  fetch(url)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) {
+        if (d.choices) { renderDropdown(d.choices); }
+        else showErr(d.error);
+        progressWrap.className = 'progress-wrap';
+        startBtn.disabled = false;
+        return;
+      }
+      state.taskId = d.task_id;
+      poll();
+    })
+    .catch(function(e) {
+      showErr('连接失败: ' + e.message + '，请刷新重试');
+      progressWrap.className = 'progress-wrap';
+      startBtn.disabled = false;
+    });
+}
+
+function poll() {
+  if (!state.taskId) return;
+  if (state.pollCount >= 1200) {
+    showErr('分析超时，请重试');
+    progressWrap.className = 'progress-wrap';
+    startBtn.disabled = false;
+    showEl(newBtn);
+    return;
+  }
+  state.pollCount++;
+
+  fetch('/api/result/' + state.taskId)
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.error) {
+        if (d.choices) renderDropdown(d.choices);
+        else if (d.error.indexOf('过期') >= 0) resetAll();
+        else showErr(d.error);
+        progressWrap.className = 'progress-wrap';
+        startBtn.disabled = false;
+        showEl(newBtn);
+        return;
+      }
+      if (d.done === false) {
+        setProgress(d.pct || 0, d.text || '', d.detail || '');
+        state.pollTimer = setTimeout(poll, 500);
+      } else {
+        progressWrap.className = 'progress-wrap';
+        startBtn.disabled = false;
+        showEl(newBtn);
+        render(d);
+      }
+    })
+    .catch(function(e) {
+      showErr('连接失败: ' + e.message);
+      progressWrap.className = 'progress-wrap';
+      startBtn.disabled = false;
+      showEl(newBtn);
+    });
+}
+
+// ── Render Results ──
+function render(d) {
+  state.lastResult = d;
+  hideEl(playlistArea);
+  resultArea.className = 'result-area show';
+
+  // User info card
+  var uhtml = '';
+  if (d.avatar) uhtml += '<img src="' + d.avatar + '" onerror="this.style.display=\'none\'">';
+  if (d.nickname) uhtml += '<span class="uc-name">' + d.nickname + '</span>';
+  var pln = d.playlist_name || '';
+  if (pln && pln.indexOf('喜欢的音乐') >= 0) pln = '红心歌单';
+  if (pln) uhtml += '<span class="uc-pl">' + pln + '</span>';
+  userInfo.innerHTML = uhtml ? '<div class="user-card">' + uhtml + '</div>' : '';
+
+  // Stats
+  var avgDur = d.avg_duration;
+  if (typeof avgDur === 'number') {
+    var m = Math.floor(avgDur), s = Math.round((avgDur - m) * 60);
+    avgDur = m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  statsGrid.innerHTML =
+    '<div class="stat-card"><div class="sv">' + (d.total_songs || 0) + '</div><div class="sl">收录歌曲</div></div>' +
+    '<div class="stat-card"><div class="sv">' + (d.artists || 0) + '</div><div class="sl">位歌手</div></div>' +
+    '<div class="stat-card"><div class="sv">' + (avgDur || 'N/A') + '</div><div class="sl">平均时长</div></div>' +
+    '<div class="stat-card"><div class="sv" style="font-size:1.2em">' + (d.top_artist || 'N/A') + '</div><div class="sl">TOP1 歌手</div></div>';
+
+  // Top played songs
+  var played = d.top_played || [];
+  if (played.length) {
+    var th = '<div class="section"><h3>常听歌曲 TOP10</h3>';
+    played.forEach(function(s, i) {
+      th += '<div class="top-song"><span class="ts-num">' + (i + 1) + '</span><span class="ts-name">' + s.name + '</span><span class="ts-artist">' + s.artist + '</span></div>';
+    });
+    th += '</div>';
+    topSongsBox.innerHTML = th;
+    showEl(topSongsBox);
+  } else {
+    hideEl(topSongsBox);
+  }
+
+  // Language distribution
+  var langs = d.languages || {};
+  var langTotal = Object.values(langs).reduce(function(a, b) { return a + b; }, 0) || 1;
+  var langEntries = Object.entries(langs).sort(function(a, b) { return b[1] - a[1]; });
+  var lh = '<h3>语言分布</h3>';
+  langEntries.forEach(function(e) {
+    var pct = (e[1] / langTotal * 100).toFixed(1);
+    lh += '<div class="bar-row"><span class="bar-label">' + e[0] + '</span><div class="bar-track"><div class="bar-fill lang" style="width:' + pct + '%"></div></div><span class="bar-val">' + e[1] + '</span></div>';
   });
-  document.addEventListener('click',function(e){
-    if(!e.target.closest('#searchDropdown')&&!e.target.closest('#uidInput'))
-      document.getElementById('searchDropdown').className='dropdown';
+  // 分类溯源：展示每首歌的分类来源
+  var bd = d.cls_breakdown || {};
+  var srcLabels = {cache: '缓存命中', heuristic: '正则规则', wiki: '百科API', simi: '相似继承', llm: 'DeepSeek AI', unclassified: '未分类'};
+  var srcColors = {cache: '#4ade80', heuristic: '#60a5fa', wiki: '#f59e0b', simi: '#a78bfa', llm: '#f472b6', unclassified: '#555'};
+  var bdTotal = d.total_songs || 1;
+  var bdh = '<h3>分类来源</h3><div style="display:flex;gap:6px;height:20px;border-radius:4px;overflow:hidden;margin-bottom:6px">';
+  ['cache','heuristic','wiki','simi','llm','unclassified'].forEach(function(k) {
+    var v = bd[k] || 0;
+    if (v > 0) bdh += '<div style="width:' + (v/bdTotal*100).toFixed(1) + '%;background:' + srcColors[k] + '" title="' + srcLabels[k] + ': ' + v + '首"></div>';
   });
-  var p=new URLSearchParams(window.location.search);
-  var u=p.get('uid');if(u)inp.value=u;
+  bdh += '</div><div style="display:flex;flex-wrap:wrap;gap:12px;font-size:.75em;color:var(--text2)">';
+  ['cache','heuristic','wiki','simi','llm','unclassified'].forEach(function(k) {
+    var v = bd[k] || 0;
+    bdh += '<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:' + srcColors[k] + ';margin-right:4px;vertical-align:middle"></span>' + srcLabels[k] + ' ' + v + '</span>';
+  });
+  bdh += '</div>';
+  langBox.innerHTML = '<div class="section">' + lh + '</div><div class="section">' + bdh + '</div>';
+
+  // Domains & Styles in two columns
+  var domains = d.domains || {};
+  var darr = Object.entries(domains).filter(function(e) { return e[1] > 0; }).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 10);
+  var dmax = darr.length ? darr[0][1] : 1;
+  var dh = '<div class="section"><h3>听歌领域</h3>';
+  if (darr.length) {
+    darr.forEach(function(e) {
+      var pct = (e[1] / dmax * 100).toFixed(0);
+      dh += '<div class="bar-row"><span class="bar-label">' + e[0] + '</span><div class="bar-track"><div class="bar-fill domain" style="width:' + pct + '%"></div></div><span class="bar-val">' + e[1] + '</span></div>';
+    });
+  } else {
+    dh += '<div style="color:var(--text3);font-size:.82em">暂无数据</div>';
+  }
+  dh += '</div>';
+
+  var styles = d.styles || {};
+  var sarr = Object.entries(styles).filter(function(e) { return e[1] > 0; }).sort(function(a, b) { return b[1] - a[1]; }).slice(0, 10);
+  var smax = sarr.length ? sarr[0][1] : 1;
+  var sh = '<div class="section"><h3>音乐风格</h3>';
+  if (sarr.length) {
+    sarr.forEach(function(e) {
+      var pct = (e[1] / smax * 100).toFixed(0);
+      sh += '<div class="bar-row"><span class="bar-label">' + e[0] + '</span><div class="bar-track"><div class="bar-fill style" style="width:' + pct + '%"></div></div><span class="bar-val">' + e[1] + '</span></div>';
+    });
+  } else {
+    sh += '<div style="color:var(--text3);font-size:.82em">暂无数据</div>';
+  }
+  sh += '</div>';
+  genreRow.innerHTML = dh + sh;
+
+  // Timeline chart - horizontal bars
+  var months = Object.entries(d.timeline || {}).sort().slice(-24);
+  var maxT = months.length ? Math.max.apply(null, months.map(function(e) { return e[1]; })) : 1;
+  var th = '<div class="section"><h3>收藏趋势</h3>';
+  if (months.length) {
+    months.forEach(function(e) {
+      var pct = Math.max((e[1] / maxT * 100).toFixed(0), 3);
+      var peak = (e[1] === maxT);
+      th += '<div class="bar-row"><span class="bar-label" style="font-family:monospace">' + e[0] + '</span><div class="bar-track"><div class="bar-fill time' + (peak ? ' peak' : '') + '" style="width:' + pct + '%"></div></div><span class="bar-val" style="color:' + (peak ? '#ff4444' : '') + '">' + e[1] + '</span></div>';
+    });
+  } else {
+    th += '<div style="color:var(--text3);font-size:.82em">暂无数据</div>';
+  }
+  th += '</div>';
+  timelineBox.innerHTML = th;
+
+  // Review
+  var md = marked.parse(d.review || '*暂无 AI 锐评*');
+  md = md.replace(/《([^》]+)》/g, '<span class="song-ref">《$1》</span>');
+  reviewBox.innerHTML = md;
+
+  // Feedback
+  initFeedback();
+  showEl(feedbackBox);
+
+  // Buttons
+  showEl(exportBtn);
+  showEl(newAnalysisBtn);
+  hideEl(footerArea);
+
+  // Scroll to result
+  resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Update URL
+  var u = new URL(window.location);
+  u.searchParams.set('uid', state.uid);
+  window.history.replaceState({}, '', u);
+}
+
+// ── Feedback ──
+function initFeedback() {
+  state.feedbackRating = 0;
+  fbMsg.textContent = '';
+  fbComment.value = '';
+  var stars = starRow.querySelectorAll('.st');
+  stars.forEach(function(s, i) { s.className = 'st'; });
+}
+
+starRow.addEventListener('click', function(e) {
+  var el = e.target.closest('.st');
+  if (!el) return;
+  state.feedbackRating = parseInt(el.dataset.v);
+  var stars = starRow.querySelectorAll('.st');
+  stars.forEach(function(s, i) {
+    s.className = 'st' + (i < state.feedbackRating ? ' on' : '');
+  });
 });
 
-var selectedPid=null,selectedUid=null;
+fbSubmit.addEventListener('click', function() {
+  if (!state.feedbackRating) { fbMsg.textContent = '请先打分'; return; }
+  fbSubmit.disabled = true;
+  fbSubmit.textContent = '提交中...';
+  var body = JSON.stringify({
+    rating: state.feedbackRating,
+    comment: fbComment.value,
+    uid: state.uid || '',
+    nickname: (state.lastResult && state.lastResult.nickname) || ''
+  });
+  fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+    .then(function(r) {
+      if (r.ok) { fbMsg.textContent = '感谢反馈！'; }
+      else { fbMsg.textContent = '提交失败，请重试'; }
+      fbSubmit.disabled = false;
+      fbSubmit.textContent = '提交反馈';
+    })
+    .catch(function() {
+      fbMsg.textContent = '网络错误';
+      fbSubmit.disabled = false;
+      fbSubmit.textContent = '提交反馈';
+    });
+});
 
-async function showPlaylists(uid){
-  try{var r=await fetch(api('/api/playlists?uid='+uid));var pls=await r.json();
-    if(!pls||!pls.length){go(uid,0);return}
-    selectedUid=uid;selectedPid=0; // 默认选中红心
-    var liked=null,others=[];
-    pls.forEach(function(p){if(p.specialType==5||p.isLiked)liked=p;else others.push(p)});
-    var h='<div style="max-width:700px;margin:0 auto"><h3 style="margin:0 0 16px;color:var(--muted);font-weight:400">选择要分析的歌单，然后点击[开始分析]</h3>';
-    if(liked)h+='<div class="pl-card sel" data-pid="0" style="padding:16px 20px;margin:8px 0;background:linear-gradient(135deg,rgba(231,76,60,.15),rgba(142,68,173,.15));border-radius:14px;border:2px solid var(--accent);cursor:pointer"><div style="font-weight:600;font-size:1.05em;color:#e74c3c">'+liked.name+'</div><div style="font-size:.8em;color:var(--muted);margin-top:4px">'+liked.trackCount+' 首 · 红心收藏</div></div>';
-    others.forEach(function(p){h+='<div class="pl-card" data-pid="'+p.id+'" style="padding:14px 20px;margin:6px 0;background:var(--card);border-radius:12px;border:1px solid #333;cursor:pointer"><div style="font-weight:600;font-size:.95em">'+p.name+'</div><div style="font-size:.78em;color:var(--muted);margin-top:3px">'+p.trackCount+' 首</div></div>'});
-    h+='</div>';
-    document.getElementById('review').innerHTML=h;
-    document.getElementById('result').className='result show';
-    document.getElementById('langBox').style.display='none';document.getElementById('genreBox').style.display='none';
-    document.getElementById('timeBox').style.display='none';document.getElementById('stats').innerHTML='';
-    document.getElementById('exportBtn').style.display='none';
-    // 绑定点击事件
-    document.querySelectorAll('.pl-card').forEach(function(el){el.addEventListener('click',function(){
-      document.querySelectorAll('.pl-card').forEach(function(c){c.classList.remove('sel');c.style.border='1px solid #333'});
-      el.classList.add('sel');el.style.border='2px solid var(--accent)';
-      selectedPid=parseInt(el.dataset.pid);
-    })});
-  }catch(e){go(uid,0)}
-}
+// ── Back ──
+resultBackBtn.addEventListener('click', function() {
+  hideEl(feedbackBox);
+  resultArea.className = 'result-area';
+  showEl(footerArea);
+  if (state.uid) { showPlaylists(state.uid); }
+  else { resetAll(); }
+});
 
-async function go(uid,pid){
-  uid=uid||document.getElementById('uidInput').value.trim();
-  if(!uid)return;
-  // 纯数字 UID 且 pid 未传入 → 展示歌单列表；pid=0 表示红心歌单
-  if(pid===undefined&&/^\d+$/.test(uid)){showPlaylists(uid);return;}
-  document.getElementById('uidInput').value=uid;
-  var url=new URL(window.location);url.searchParams.set('uid',uid);window.history.replaceState({},'',url);
-  document.getElementById('err').className='err';document.getElementById('result').className='result';
-  document.getElementById('searchDropdown').className='dropdown';
-  document.getElementById('heroArea').style.display='none';
-  document.getElementById('searchArea').style.display='none';
-  showProg(true);setProg(0,'正在提交...','');
-  try{
-    var url=api('/api/analyze?uid='+encodeURIComponent(uid));if(pid)url+='&pid='+pid;
-    var r=await fetch(url);
-    if(!r.ok){showErr('服务器错误: '+r.status);return;}
-    var d=await r.json();
-    if(!d){showErr('服务器返回异常');return;}
-    if(d.error){
-      if(d.choices){showDropdown(d.choices);}
-      else showErr(d.error);
-      return;
+playlistBackBtn.addEventListener('click', function() {
+  resetAll();
+});
+
+// ── New Analysis ──
+newAnalysisBtn.addEventListener('click', function() {
+  if (state.uid === null || state.pid === null) return;
+  var suffix = state.pid ? '_' + state.pid : '';
+  fetch('/api/clear-cache?uid=' + state.uid + '&suffix=' + suffix).catch(function() {});
+  go(state.uid, state.pid);
+});
+
+newBtn.addEventListener('click', function() {
+  if (state.uid === null || state.pid === null) { resetAll(); return; }
+  var suffix = state.pid ? '_' + state.pid : '';
+  fetch('/api/clear-cache?uid=' + state.uid + '&suffix=' + suffix).catch(function() {});
+  go(state.uid, state.pid);
+});
+
+// ── Export ──
+exportBtn.addEventListener('click', function() {
+  var el = resultArea.cloneNode(true);
+  // Remove feedback and buttons from export
+  var fb = el.querySelector('.feedback-box');
+  if (fb) fb.remove();
+  var tb = el.querySelector('.toolbar');
+  if (tb) tb.remove();
+  el.style.position = 'absolute';
+  el.style.top = '0';
+  el.style.left = '0';
+  el.style.width = '800px';
+  el.style.padding = '20px';
+  el.style.background = '#0b0b0b';
+  document.body.appendChild(el);
+
+  domtoimage.toBlob(el, { bgcolor: '#0b0b0b' }).then(function(blob) {
+    el.remove();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    var name = (state.lastResult && state.lastResult.nickname) || 'report';
+    a.download = 'ncm-review-' + name.replace(/[^a-zA-Z0-9_\u4e00-\u9fff]/g, '') + '.png';
+    a.click();
+  }).catch(function() {
+    el.remove();
+    fbMsg.textContent = '导出失败，请重试';
+  });
+});
+
+// ── Dropdown events ──
+searchDropdown.addEventListener('click', function(e) {
+  var el = e.target.closest('.dd-item');
+  if (!el || !el.dataset.uid) return;
+  searchDropdown.className = 'dropdown';
+  showPlaylists(el.dataset.uid);
+});
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#searchWrap') && !e.target.closest('#searchDropdown')) {
+    searchDropdown.className = 'dropdown';
+  }
+});
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', function() {
+  startBtn.onclick = handleSearch;
+
+  // Check URL params
+  var params = new URLSearchParams(window.location.search);
+  var uid = params.get('uid');
+  if (uid) {
+    uidInput.value = uid;
+    showPlaylists(uid);
+  }
+
+  // API health check
+  checkHealth();
+  setInterval(checkHealth, 60000);
+});
+
+function checkHealth() {
+  fetch('/api/health').then(function(r) { return r.json(); }).then(function(d) {
+    var dot = document.getElementById('healthDot');
+    var txt = document.getElementById('healthText');
+    if (d.ncm === 'ok') {
+      dot.style.color = '#4ade80'; txt.textContent = 'API正常';
+      if (d.ncm_user) txt.textContent += ' · ' + d.ncm_user;
+    } else if (d.ncm === 'need_login') {
+      dot.style.color = '#f59e0b'; txt.innerHTML = '需<a href="/login" style="color:#f59e0b">重新登录</a>';
+    } else {
+      dot.style.color = '#ef4444'; txt.textContent = 'API离线';
     }
-    taskId=d.task_id;poll();
-  }catch(e){showErr('连接失败: '+e.message+' 请刷新重试');}
-}
-
-async function poll(){
-  if(!taskId)return;
-  var n=1200;
-  async function p(){
-    try{
-      var r=await fetch(api('/api/result/'+taskId));
-      var d=await r.json();
-      if(d.error){if(d.choices){showDropdown(d.choices)}else if(d.error.indexOf('过期')>=0)reset();else showErr(d.error);return;}
-      if(d.done===false){setProg(d.pct||0,d.text||'',d.detail||'');n--;if(n>0)setTimeout(p,500);else showErr('分析超时，请重试');}
-      else{showProg(false);render(d);}
-    }catch(e){showErr('连接失败: '+e.message);}
-  }
-  p();
-}
-
-function render(d){
-  lastR=d;
-  document.getElementById('langBox').style.display='';document.getElementById('genreBox').style.display='';
-  document.getElementById('timeBox').style.display='';
-  var u='';
-  if(d.avatar)u+='<img src="'+d.avatar+'" onerror="this.style.display=\'none\'">';
-  if(d.nickname)u+='<span>'+d.nickname+'</span>';
-  var pl=d.playlist_name||'';
-  if(pl&&pl.indexOf('喜欢的音乐')>=0)pl='红心歌单';
-  if(pl)u+='<span style="font-size:.9em;color:#e88;margin-left:8px">'+pl+'</span>';
-  document.getElementById('userInfo').innerHTML=u?'<div class="user-card">'+u+'</div>':'';
-  document.getElementById('stats').innerHTML=
-    '<div class="stat"><div class="v">'+d.total_songs+'</div><div class="l">收录歌曲</div></div>'+
-    '<div class="stat"><div class="v">'+d.artists+'</div><div class="l">位歌手</div></div>'+
-    '<div class="stat"><div class="v">'+d.avg_duration+'</div><div class="l">平均时长</div></div>'+
-    '<div class="stat"><div class="v">'+d.top_artist+'</div><div class="l">TOP1歌手</div></div>';
-  var langs=d.languages||{},tot=Object.values(langs).reduce(function(a,b){return a+b},0)||1;
-  var played=d.top_played||[],ph='';
-  if(played.length){
-    ph='<h3>常听歌曲 TOP10</h3>';
-    played.forEach(function(s,i){ph+='<div style="display:flex;gap:8px;font-size:.82em;margin:2px 0"><span style="opacity:.4;width:20px">'+(i+1)+'</span><span style="flex:1">'+s.name+'</span><span style="opacity:.4">'+s.artist+'</span></div>'});
-  }
-  var lh='<h3>语言分布</h3>';
-  Object.entries(langs).sort(function(a,b){return b[1]-a[1]}).forEach(function(e){
-    var p=(e[1]/tot*100).toFixed(1);
-    lh+='<div class="bar"><span class="bl">'+e[0]+'</span><div class="bt"><div class="bf bf-l" style="width:'+p+'%"></div></div><span class="bn">'+e[1]+'</span></div>'});document.getElementById('langBox').innerHTML=(ph?'<div class="sect">'+ph+'</div>':'')+'<div class="sect">'+lh+'</div>';
-  // 听歌领域
-  var domains=d.domains||{},darr=Object.entries(domains).filter(function(e){return e[1]>0}).sort(function(a,b){return b[1]-a[1]}).slice(0,10);
-  var maxD=darr.length?darr[0][1]:1;
-  var dh='<h3>听歌领域</h3>';
-  darr.forEach(function(e){var p=(e[1]/maxD*100).toFixed(0);
-    dh+='<div class="bar"><span class="bl">'+e[0]+'</span><div class="bt"><div class="bf bf-g" style="width:'+p+'%"></div></div><span class="bn">'+e[1]+'</span></div>'});
-  // 音乐风格
-  var styles=d.styles||{},sarr=Object.entries(styles).filter(function(e){return e[1]>0}).sort(function(a,b){return b[1]-a[1]}).slice(0,10);
-  var maxS=sarr.length?sarr[0][1]:1;
-  var sh='<h3>音乐风格</h3>';
-  sarr.forEach(function(e){var p=(e[1]/maxS*100).toFixed(0);
-    sh+='<div class="bar"><span class="bl">'+e[0]+'</span><div class="bt"><div class="bf bf-g" style="width:'+p+'%"></div></div><span class="bn">'+e[1]+'</span></div>'});
-  document.getElementById('genreBox').innerHTML='<div class="sect">'+dh+'</div><div class="sect">'+sh+'</div>';
-  var months=Object.entries(d.timeline||{}).sort().reverse().slice(0,24);
-  var maxT=months.length?Math.max.apply(null,months.map(function(e){return e[1]})):1;
-  var th='<h3>收藏趋势</h3>';
-  months.forEach(function(e){var p=Math.max((e[1]/maxT*100).toFixed(0),2),c=e[1]==maxT?'#e74c3c':'#c0392b';
-    th+='<div class="bar"><span class="bl" style="font-family:monospace">'+e[0]+'</span><div class="bt"><div class="bf bf-t" style="width:'+p+'%"></div></div><span class="bn" style="color:'+c+'">'+e[1]+'</span></div>'});document.getElementById('timeBox').innerHTML='<div class="sect">'+th+'</div>';
-  document.getElementById('review').innerHTML=marked.parse(d.review||'');
-  document.getElementById('result').className='result show';
-  document.getElementById('exportBtn').style.display='block';
-  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
-}
-
-function exportImg(){
-  var el=document.getElementById('result');
-  domtoimage.toBlob(el,{bgcolor:'#181818'}).then(function(b){
-    var a=document.createElement('a');a.href=URL.createObjectURL(b);
-    var n=(lastR&&lastR.nickname)||'report';
-    a.download='ncm-review-'+n.replace(/[^a-zA-Z0-9_\u4e00-\u9fff]/g,'')+'.png';a.click();
+  }).catch(function() {
+    document.getElementById('healthDot').style.color = '#ef4444';
+    document.getElementById('healthText').textContent = '服务异常';
   });
 }
-</script></body></html>
+</script>
+</body>
+</html>

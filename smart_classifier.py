@@ -6,7 +6,7 @@ Phase 2.5: LLM批量分类 + 相似歌曲继承（兜底小众歌曲）
 Phase 3: 版本检测（原版/Remix/翻唱/Live）
 """
 
-import json, os, re, time
+import json, os, re, time, threading
 from collections import Counter, defaultdict
 from pathlib import Path
 import requests
@@ -15,6 +15,16 @@ CACHE_PATH = Path("output/song_wiki_cache.json")
 LANG_CACHE = Path("output/song_lang_cache.json")
 ARTIST_CACHE_PATH = Path("output/artist_genre_cache.json")
 API_BASE = "http://localhost:3000"
+
+# 全局缓存读写锁，防止并发分析时多个线程同时写文件导致数据损坏
+_cache_lock = threading.Lock()
+
+# 标签清洗模块
+try:
+    from tag_cleaner import clean_song_tags
+except ImportError:
+    def clean_song_tags(tags):
+        return tags
 
 _VERSION_PATTERNS = [
     (re.compile(r"\(feat\.\s*[^)]+\)", re.I), "feat."),
@@ -30,31 +40,61 @@ _VERSION_PATTERNS = [
 
 
 def _load_cache():
-    if CACHE_PATH.exists():
-        try:
-            return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, ValueError):
-            return {}
-    return {}
+    with _cache_lock:
+        if CACHE_PATH.exists():
+            try:
+                data = json.loads(CACHE_PATH.read_text(encoding="utf-8"))
+                # 清洗已有缓存中的垃圾标签（存量数据可能有噪音）
+                for sid in list(data.keys()):
+                    cleaned = clean_song_tags(data[sid])
+                    if cleaned:
+                        data[sid] = cleaned
+                    else:
+                        del data[sid]
+                return data
+            except (json.JSONDecodeError, ValueError):
+                return {}
+        return {}
 
 
 def _save_cache(c):
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CACHE_PATH.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
+    with _cache_lock:
+        CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CACHE_PATH.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def _load_artist_cache():
-    if ARTIST_CACHE_PATH.exists():
-        try:
-            return json.loads(ARTIST_CACHE_PATH.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, ValueError):
-            return {}
-    return {}
+    with _cache_lock:
+        if ARTIST_CACHE_PATH.exists():
+            try:
+                return json.loads(ARTIST_CACHE_PATH.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, ValueError):
+                return {}
+        return {}
 
 
 def _save_artist_cache(c):
-    ARTIST_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    ARTIST_CACHE_PATH.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
+    with _cache_lock:
+        ARTIST_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        ARTIST_CACHE_PATH.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _load_lang_cache():
+    """线程安全读取语种缓存"""
+    with _cache_lock:
+        if LANG_CACHE.exists():
+            try:
+                return json.loads(LANG_CACHE.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, ValueError):
+                return {}
+        return {}
+
+
+def _save_lang_cache(c):
+    """线程安全写入语种缓存"""
+    with _cache_lock:
+        LANG_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        LANG_CACHE.write_text(json.dumps(c, ensure_ascii=False), encoding="utf-8")
 
 
 def _has_kana(text):
@@ -357,8 +397,15 @@ def _llm_refine_subgenres(songs: list, song_genres: dict) -> dict:
         try:
             idx = int(line.split(".")[0].strip()) - 1
             tags_str = line.split(".", 1)[1].strip()
-            tags = [t.strip() for t in tags_str.replace("、", ",").replace("，", ",").split(",")
-                    if t.strip() and t.strip() != "不确定"]
+            raw_tags = [t.strip() for t in tags_str.replace("、", ",").replace("，", ",").split(",")
+                       if t.strip() and t.strip() != "不确定"]
+            # 剥离"艺人名 → "前缀（LLM有时会回显输入格式）
+            tags = []
+            for t in raw_tags:
+                if "→" in t:
+                    t = t.split("→")[-1].strip()
+                if t and t != "不确定":
+                    tags.append(t)
             if 0 <= idx < len(artist_list) and tags:
                 for s in artist_needs_refine[artist_list[idx]]:
                     sid = str(s["id"])
@@ -367,6 +414,16 @@ def _llm_refine_subgenres(songs: list, song_genres: dict) -> dict:
         except (ValueError, IndexError):
             continue
     return result
+
+
+def _count_sources(cls_source, unclassified):
+    """统计分类来源分布"""
+    counts = {"cache": 0, "heuristic": 0, "wiki": 0, "simi": 0, "llm": 0}
+    for src in cls_source.values():
+        if src in counts:
+            counts[src] += 1
+    counts["unclassified"] = unclassified
+    return counts
 
 
 def smart_classify(songs, fast_mode=False, progress_cb=None):
@@ -387,11 +444,7 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
     # 构建艺人语种缓存（优先于字符级启发式）
     artist_lang = {}
     # 1. 从 song_lang_cache.json 推导
-    lang_cache_raw = {}
-    if LANG_CACHE.exists():
-        try:
-            lang_cache_raw = json.loads(LANG_CACHE.read_text(encoding="utf-8"))
-        except: pass
+    lang_cache_raw = _load_lang_cache()
     for song in songs:
         sid = str(song.get("id"))
         cl = lang_cache_raw.get(sid, "")
@@ -416,8 +469,11 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
     lang_counter = Counter()
     genre_counter = Counter()
     unclassified = 0
+    # 追踪每首歌的分类来源，用于验证准确性
+    cls_source = {}  # sid → "cache" | "heuristic" | "wiki" | "simi" | "llm"
 
     song_genres = {}
+    phase1_dirty = False
     for song in songs:
         sid = str(song.get("id"))
         artists = song.get("ar", [])
@@ -425,6 +481,14 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
         cached = cache.get(sid, [])
         heuristic = _classify_styles(song, dict(artist_song_count))
         all_styles = list(set(cached + heuristic))
+
+        # 记录分类来源
+        if cached and heuristic:
+            cls_source[sid] = "cache"
+        elif cached:
+            cls_source[sid] = "cache"
+        elif heuristic:
+            cls_source[sid] = "heuristic"
 
         if not all_styles:
             for a in artists:
@@ -451,17 +515,22 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
         for g in all_styles:
             genre_counter[g] += 1
 
+        # 回写启发式结果到全局缓存，越多人用识别率越高
+        if heuristic and set(heuristic) - set(cached):
+            cache[sid] = clean_song_tags(all_styles)
+            phase1_dirty = True
+
         lang, conf = _classify_lang(song.get("name", ""), artists, artist_lang)
         lang_counter[lang] += 1
+
+    if phase1_dirty:
+        _save_cache(cache)
 
     # Phase 2: 百科查询（快速模式跳过）
     if not fast_mode:
         # 加载语种缓存
-        lang_cache = {}
-        if LANG_CACHE.exists():
-            try:
-                lang_cache = {int(k): v for k, v in json.loads(LANG_CACHE.read_text(encoding="utf-8")).items()}
-            except: pass
+        raw_lang = _load_lang_cache()
+        lang_cache = {int(k): v for k, v in raw_lang.items()}
 
         # 两批合并：无曲风的 + 语种不确定的
         no_genre = [s for s in songs if not song_genres.get(str(s.get("id")))]
@@ -520,18 +589,18 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
                 for future in as_completed(futures):
                     sid, genres, lang = future.result()
                     if genres or lang:
-                        cache[str(sid)] = genres
+                        cache[str(sid)] = clean_song_tags(genres)
+                        if genres:
+                            cls_source[str(sid)] = "wiki"
                         new_count += 1
                         for g in genres:
                             genre_counter[g] += 1
-                        # 缓存语种
+                        # 缓存语种（线程安全：读-改-写在同一把锁内）
                         if lang:
                             try:
-                                lc = {}
-                                if LANG_CACHE.exists():
-                                    lc = json.loads(LANG_CACHE.read_text(encoding="utf-8"))
+                                lc = _load_lang_cache()
                                 lc[str(sid)] = lang
-                                LANG_CACHE.write_text(json.dumps(lc, ensure_ascii=False), encoding="utf-8")
+                                _save_lang_cache(lc)
                             except: pass
                     done += 1
                     if done % 30 == 0:
@@ -593,6 +662,7 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
             if inherited:
                 sid = str(song["id"])
                 song_genres[sid] = inherited
+                cls_source[sid] = "simi"
                 for g in inherited:
                     genre_counter[g] += 1
                 simi_hits += 1
@@ -608,8 +678,11 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
             llm_result = _llm_classify_genres(still_uncached2)
             llm_hits = 0
             for sid, genres in llm_result.items():
-                song_genres[sid] = genres
-                cache[sid] = genres
+                cleaned = clean_song_tags(genres)
+                if cleaned:
+                    song_genres[sid] = cleaned
+                    cache[sid] = cleaned
+                cls_source[sid] = "llm"
                 for g in genres:
                     genre_counter[g] += 1
                 llm_hits += 1
@@ -655,7 +728,7 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
         if refine_hits:
             # 持久化到全局缓存，下次分析直接命中
             for sid, tags in refine_result.items():
-                cache[sid] = list(set(cache.get(sid, []) + tags))
+                cache[sid] = clean_song_tags(list(set(cache.get(sid, []) + tags)))
             _save_cache(cache)
             print(f"  子流派精炼 {refine_hits} 首（已持久化）")
 
@@ -716,9 +789,20 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
                 lang_counter["英语"] -= transfer
                 lang_counter["日语"] += transfer
 
+    # 为 top 8 曲风各取 2 首样例
+    top_genres = [g for g, _ in genre_counter.most_common(8)]
+    genre_examples = {g: [] for g in top_genres}
+    for song in songs:
+        sgenres = song_genres.get(str(song.get("id")), [])
+        for g in sgenres:
+            if g in genre_examples and len(genre_examples[g]) < 2:
+                ars = " / ".join(a.get("name", "") for a in song.get("ar", []))
+                genre_examples[g].append({"name": song.get("name", ""), "artist": ars})
+
     return {
         "languages": dict(lang_counter.most_common()),
         "genres": dict(genre_counter.most_common(30)),
+        "genre_examples": genre_examples,
         "unclassified": final_unclassified,
         "unclassified_samples": unclassified_samples,
         "versions": version_stats[:20],
@@ -727,4 +811,5 @@ def smart_classify(songs, fast_mode=False, progress_cb=None):
             "multi_version_count": len(version_stats),
             "max_versions": version_stats[0]["count"] if version_stats else 0,
         },
+        "cls_breakdown": _count_sources(cls_source, final_unclassified),
     }

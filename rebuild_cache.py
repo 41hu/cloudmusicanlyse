@@ -148,8 +148,12 @@ def main():
             try:
                 idx = int(line.split(".")[0].strip()) - 1
                 tags_str = line.split(".", 1)[1].strip()
-                tags = [t.strip() for t in tags_str.replace("、", ",").replace("，", ",").split(",")
-                        if t.strip() and t.strip() != "不确定"]
+                raw_tags = [t.strip() for t in tags_str.replace("、", ",").replace("，", ",").split(",")
+                           if t.strip() and t.strip() != "不确定"]
+                tags = []
+                for t in raw_tags:
+                    if "→" in t: t = t.split("→")[-1].strip()
+                    if t and t != "不确定": tags.append(t)
                 if 0 <= idx < len(batch) and tags:
                     for sid_str in artist_songs[batch[idx]]:
                         existing = wiki.get(sid_str, [])

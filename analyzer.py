@@ -495,6 +495,8 @@ def run_full_analysis(songs: list[dict], wiki_langs: dict[int, str] = None,
         "time_distribution": analyze_time_distribution(songs),
         "unclassified_count": smart_result.get("unclassified", 0) if smart_result else 0,
         "unclassified_samples": smart_result.get("unclassified_samples", []) if smart_result else [],
+        "genre_examples": smart_result.get("genre_examples", {}) if smart_result else {},
+        "cls_breakdown": smart_result.get("cls_breakdown", {}) if smart_result else {},
     }
 
     # 清洗曲风标签
@@ -515,83 +517,60 @@ def run_full_analysis(songs: list[dict], wiki_langs: dict[int, str] = None,
 
 def _clean_genres(dist: dict) -> dict:
     """清洗曲风标签：拆分父-子标签、去情绪词、归一化同义标签、合并重复分类。"""
+    try:
+        from tag_cleaner import NORMALIZE, JUNK_WORDS, KEEP_PARENT
+    except ImportError:
+        NORMALIZE, JUNK_WORDS, KEEP_PARENT = {}, set(), set()
+
     cleaned = {}
 
-    # 子标签归一化：wiki返回的原始名 → 统一的标准名
-    _normalize = {
-        "迷幻出神": "Psy Trance",
-        "浩室舞曲": "House",
-        "科技舞曲": "Techno",
-        "色彩贝斯": "Future Bass",
-        "歌声合成": "Vocaloid",
-        "日本流行": "J-Pop",
-        "流行舞曲": "Dance Pop",
-        "国风电子": "国风电子",
-        "同人原创": "同人原创",
-        "同人作品": "同人原创",
-        "同人电子": "同人电子",
-        "日系摇滚": "J-Rock",
-        "动漫主题曲": "Anime Song",
-        "动漫原声": "Anime Song",
-        "游戏音乐": "游戏OST",
-        "游戏原声": "游戏OST",
-        "游戏角色歌": "角色歌",
-    }
-
     for tag, count in dist.items():
+        # 1. 检查垃圾模式（LLM幻觉）
+        import re
+        skip = False
+        for pat in [re.compile(r".+ → .+"), re.compile(r"\*\*"),
+                     re.compile(r"[（(].*(?:非|若|子流派|归类|不明确).*[）)]")]:
+            if pat.search(tag):
+                skip = True
+                break
+        if skip:
+            continue
+
+        # 2. 归一化
         if "-" in tag:
             parts = tag.split("-", 1)
             child = parts[1].strip()
-            key = _normalize.get(child, child)
-            cleaned[key] = cleaned.get(key, 0) + count
+            key = NORMALIZE.get(child, child)
         else:
-            key = _normalize.get(tag, tag)
-            cleaned[key] = cleaned.get(key, 0) + count
+            key = NORMALIZE.get(tag, tag)
 
-    # 合并已知同义词（在归一化之后仍有不同标签指向同一概念的情况）
-    _synonyms = {
-        "Vocal Synth": "Vocaloid",
-        "Anison": "Anime Song",
-        "Japanese Pop": "J-Pop",
-        "Japan Pop": "J-Pop",
-        "K-Pop": "K-Pop",
-        "Korean Pop": "K-Pop",
-        "C-Pop": "C-Pop",
-        "Chinese Pop": "C-Pop",
-        "Mandopop": "C-Pop",
-    }
-    for src, dst in _synonyms.items():
-        if src in cleaned and src != dst:
-            cleaned[dst] = cleaned.get(dst, 0) + cleaned.pop(src)
+        # 3. 过滤垃圾词
+        if key in JUNK_WORDS:
+            continue
+        if key not in KEEP_PARENT:
+            continue
+
+        cleaned[key] = cleaned.get(key, 0) + count
 
     return _finish_clean(cleaned, sum(dist.values()))
 
 
 def _finish_clean(cleaned: dict, total_tag_instances: int = 0) -> dict:
     """清洗收尾：去泛化父标签、去情绪/场景词、父标签去重"""
+    try:
+        from tag_cleaner import JUNK_WORDS, CHILD_OF
+    except ImportError:
+        JUNK_WORDS, CHILD_OF = set(), {}
+
+    # 去掉还在清理后的结果中的垃圾词（安全网）
+    for mt in list(JUNK_WORDS):
+        cleaned.pop(mt, None)
+
+    # 去泛化父标签：有子标签覆盖时删除父标签
     _generic = {"电子", "流行", "摇滚", "爵士", "古典", "二次元", "另类/独立"}
     for gt in _generic:
         if gt in cleaned and len(cleaned) > 3:
             del cleaned[gt]
-
-    # 情绪/场景/时间/地点标签——基于全量缓存数据扫描结果
-    _non_genre = {
-        "活力", "放松", "欢快", "治愈", "浪漫", "狂欢", "孤独", "思念",
-        "自信", "温暖", "悲伤", "压抑", "甜蜜", "旅游", "休闲", "感动",
-        "安静", "热血", "夜店", "学习", "冥想", "运动", "家务", "有氧",
-        "通勤", "睡前", "工作", "开车", "散步", "午休", "平静", "舒缓",
-        "轻松", "兴奋", "忧郁", "空旷", "苦情", "KTV", "伤感", "怀旧",
-        "激情", "清新", "唯美", "励志", "慵懒", "幸福", "抑郁", "寂寞",
-        "清晨", "午后", "深夜", "下午", "夏天", "冬天", "春天", "秋天",
-        "雨天", "晴天", "雪天", "校园", "咖啡馆", "酒吧", "酒馆", "公路",
-        "旅行", "跑步", "开车", "瑜伽", "家务", "做饭", "洗澡", "失眠",
-        "失恋", "思念", "回忆", "毕业", "婚礼", "圣诞节", "新年", "情人节",
-        "舞曲", "慢摇", "弹唱", "练歌", "喧闹", "惬意", "动感", "悠扬",
-        "轻快", "跳跃", "狂奔", "飞驰", "翱翔", "沉醉", "陶醉", "沉浸",
-        "热血励志", "热血青春", "追梦", "奋斗", "向上", "力量", "震撼",
-    }
-    for mt in _non_genre:
-        cleaned.pop(mt, None)
 
     # 父标签去重：J-Pop 等宽泛标签在子流派覆盖度高时降权
     _jp_children = {"Vocaloid", "同人电子", "同人原创", "J-Rock", "Anime Song",
