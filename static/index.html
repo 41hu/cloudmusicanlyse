@@ -1131,31 +1131,24 @@ newBtn.addEventListener('click', function() {
 
 // ── Export ──
 exportBtn.addEventListener('click', function() {
-  var el = resultArea.cloneNode(true);
-  // Remove feedback and buttons from export
-  var fb = el.querySelector('.feedback-box');
-  if (fb) fb.remove();
-  var tb = el.querySelector('.toolbar');
-  if (tb) tb.remove();
-  el.style.position = 'fixed';
-  el.style.top = '0';
-  el.style.left = '0';
-  el.style.width = '800px';
-  el.style.display = 'block';
-  el.style.zIndex = '-1';
-  el.style.padding = '20px';
-  el.style.background = '#0b0b0b';
-  document.body.appendChild(el);
+  // 临时隐藏不想导出的元素
+  var fbBox = document.querySelector('.feedback-box');
+  var toolbar = resultArea.querySelector('.toolbar');
+  if (fbBox) fbBox.style.display = 'none';
+  if (toolbar) toolbar.style.display = 'none';
 
-  domtoimage.toBlob(el, { bgcolor: '#0b0b0b' }).then(function(blob) {
-    el.remove();
+  domtoimage.toBlob(resultArea, { bgcolor: '#0b0b0b', quality: 1 }).then(function(blob) {
+    // 恢复
+    if (fbBox) fbBox.style.display = '';
+    if (toolbar) toolbar.style.display = '';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     var name = (state.lastResult && state.lastResult.nickname) || 'report';
     a.download = 'ncm-review-' + name.replace(/[^a-zA-Z0-9_\u4e00-\u9fff]/g, '') + '.png';
     a.click();
   }).catch(function() {
-    el.remove();
+    if (fbBox) fbBox.style.display = '';
+    if (toolbar) toolbar.style.display = '';
     fbMsg.textContent = '导出失败，请重试';
   });
 });
