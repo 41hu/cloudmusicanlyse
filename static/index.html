@@ -660,6 +660,10 @@ function hideEl(el) { el.style.display = 'none'; }
 function showErr(msg) { errorMsg.textContent = msg; errorMsg.className = 'error-msg show'; }
 function clearErr() { errorMsg.className = 'error-msg'; }
 
+function showProgress(show) {
+  progressWrap.style.display = show ? 'block' : 'none';
+}
+
 function setProgress(pct, text, detail) {
   progressFill.style.width = pct + '%';
   progressText.textContent = text || '';
@@ -694,7 +698,7 @@ function resetAll() {
   resultArea.className = 'result-area';
   hideEl(feedbackBox);
   showEl(footerArea);
-  progressWrap.className = 'progress-wrap';
+  showProgress(false);
   searchDropdown.className = 'dropdown';
   clearErr();
   window.history.replaceState({}, '', window.location.pathname);
@@ -842,7 +846,7 @@ function go(uid, pid) {
   state.taskId = null;
   state.pollCount = 0;
 
-  progressWrap.className = 'progress-wrap show';
+  showProgress(true);
   setProgress(0, '正在提交...', '');
   progressWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
   state._progressShownAt = Date.now();
@@ -856,7 +860,7 @@ function go(uid, pid) {
       if (d.error) {
         if (d.choices) { renderDropdown(d.choices); }
         else showErr(d.error);
-        progressWrap.className = 'progress-wrap';
+        showProgress(false);
         startBtn.disabled = false;
         return;
       }
@@ -865,7 +869,7 @@ function go(uid, pid) {
     })
     .catch(function(e) {
       showErr('连接失败: ' + e.message + '，请刷新重试');
-      progressWrap.className = 'progress-wrap';
+      showProgress(false);
       startBtn.disabled = false;
     });
 }
@@ -874,7 +878,7 @@ function poll() {
   if (!state.taskId) return;
   if (state.pollCount >= 1200) {
     showErr('分析超时，请重试');
-    progressWrap.className = 'progress-wrap';
+    showProgress(false);
     startBtn.disabled = false;
     showEl(newBtn);
     return;
@@ -888,7 +892,7 @@ function poll() {
         if (d.choices) renderDropdown(d.choices);
         else if (d.error.indexOf('过期') >= 0) resetAll();
         else showErr(d.error);
-        progressWrap.className = 'progress-wrap';
+        showProgress(false);
         startBtn.disabled = false;
         showEl(newBtn);
         return;
@@ -902,7 +906,7 @@ function poll() {
         var minWait = Math.max(0, 800 - elapsed);
         setProgress(100, '完成', '');
         setTimeout(function() {
-          progressWrap.className = 'progress-wrap';
+          showProgress(false);
           startBtn.disabled = false;
           showEl(newBtn);
           render(d);
@@ -911,7 +915,7 @@ function poll() {
     })
     .catch(function(e) {
       showErr('连接失败: ' + e.message);
-      progressWrap.className = 'progress-wrap';
+      showProgress(false);
       startBtn.disabled = false;
       showEl(newBtn);
     });
