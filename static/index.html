@@ -845,6 +845,7 @@ function go(uid, pid) {
   progressWrap.className = 'progress-wrap show';
   setProgress(0, '正在提交...', '');
   progressWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  state._progressShownAt = Date.now();
 
   var url = '/api/analyze?uid=' + encodeURIComponent(uid);
   if (pid) url += '&pid=' + pid;
@@ -896,10 +897,16 @@ function poll() {
         setProgress(d.pct || 0, d.text || '', d.detail || '');
         state.pollTimer = setTimeout(poll, 500);
       } else {
-        progressWrap.className = 'progress-wrap';
-        startBtn.disabled = false;
-        showEl(newBtn);
-        render(d);
+        // 确保进度条至少显示 800ms，缓存命中时也有反馈
+        var elapsed = Date.now() - (state._progressShownAt || 0);
+        var minWait = Math.max(0, 800 - elapsed);
+        setProgress(100, '完成', '');
+        setTimeout(function() {
+          progressWrap.className = 'progress-wrap';
+          startBtn.disabled = false;
+          showEl(newBtn);
+          render(d);
+        }, minWait);
       }
     })
     .catch(function(e) {
